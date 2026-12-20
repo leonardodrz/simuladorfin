@@ -85,7 +85,7 @@ a{color:var(--teal)}
 #cv{position:absolute;inset:0;width:100%;height:100%}
 #hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;font-family:Fredoka,sans-serif;font-size:22px;pointer-events:none}
 #banner{position:absolute;left:20px;right:20px;top:38%;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(26px,6vw,40px);line-height:1.2;pointer-events:none;text-shadow:0 2px 12px #000}
-#gctrl{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;opacity:.55}
+#gctrl{position:absolute;right:12px;top:52px;display:flex;gap:8px;opacity:.55}
 #gctrl button{font-size:14px;padding:6px 12px;background:rgba(18,26,58,.8)}
 </style>
 <section id="game" class="screen">
@@ -137,6 +137,7 @@ a{color:var(--teal)}
   </div>
 </section>
 
+<div id="soundHint" style="display:none;position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:#ff8a65;color:#1a0b05;border-radius:14px;padding:10px 14px;font-size:15px;font-weight:700;text-align:center">Sem som? Desligue o modo silencioso do iPhone e aumente o volume.</div>
 <div id="vhold"></div>
 <script type="module">
 {
@@ -152,16 +153,25 @@ const kid = () => ($('kid').value.trim() || 'piloto');
 let voice = null;
 const pickVoice = () => { const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith('pt')); voice = v.find(x => x.lang.toLowerCase() === 'pt-br') || v[0] || null; };
 pickVoice(); speechSynthesis.onvoiceschanged = pickVoice;
+let audioOk = false;
+function soundHint(on){ $('soundHint').style.display = on && !audioOk ? 'block' : 'none'; }
 function speak(t){
   return new Promise(res => {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'pt-BR'; u.rate = .9; u.pitch = 1.05;
     let d = false; const f = () => { if (!d){ d = true; res(); } };
-    u.onend = f; u.onerror = f; setTimeout(f, 2000 + t.length * 90);
-    speechSynthesis.speak(u);
+    const go = () => {
+      const u = new SpeechSynthesisUtterance(t);
+      if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'pt-BR'; u.rate = .9; u.pitch = 1.05; u.volume = 1;
+      let st = false; u.onstart = () => { st = true; audioOk = true; soundHint(false); };
+      u.onend = f; u.onerror = f;
+      try { speechSynthesis.resume(); } catch {}
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!st) soundHint(true); }, 2500);
+      setTimeout(f, 3000 + t.length * 90);
+    };
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go();
   });
 }
+function unlockVoice(t){ try { const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'pt-BR'; u.onstart = () => { audioOk = true; }; speechSynthesis.speak(u); } catch {} }
 let ac = null;
 function tone(freq, dur, type = 'sine', vol = .12){
   if (!ac) return;
@@ -403,7 +413,7 @@ requestAnimationFrame(loop);
 /* ---------- Fluxo ---------- */
 let lock = null, startedAt = null;
 async function begin(useFinger){
-  try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; speechSynthesis.speak(w); } catch {}
+  unlockVoice('Preparando a nave.');
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
   try { localStorage.setItem(NKEY, $('kid').value.trim()); } catch {}
   control = useFinger ? 'finger' : 'face';

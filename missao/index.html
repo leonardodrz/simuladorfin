@@ -109,12 +109,12 @@ input,select{min-height:44px;font-size:16px;border-radius:12px;background:var(--
 #mission{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#16204a 0,var(--bg) 55%,var(--deep) 100%);overflow:hidden}
 #mission.on{display:block}
 #sky{position:absolute;inset:0;width:100%;height:100%}
-#phaseName{position:absolute;top:22px;left:0;right:0;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3vw,30px);color:var(--soft)}
-#dots{position:absolute;top:66px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+#phaseName{position:absolute;top:72px;left:0;right:0;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3vw,30px);color:var(--soft)}
+#dots{position:absolute;top:116px;left:0;right:0;display:flex;justify-content:center;gap:10px}
 #dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
 #dots i.done{background:var(--teal)}#dots i.now{background:var(--sun)}
-#caption{position:absolute;bottom:90px;left:20px;right:20px;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3.2vw,34px);line-height:1.25;max-width:900px;margin:0 auto}
-.ctrl{position:absolute;right:16px;bottom:16px;display:flex;gap:8px;opacity:.55}
+#caption{position:absolute;top:150px;left:20px;right:20px;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3.2vw,34px);line-height:1.25;max-width:900px;margin:0 auto}
+.ctrl{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;opacity:.6}
 .ctrl:hover,.ctrl:focus-within{opacity:1}
 .ctrl button{font-size:14px;padding:6px 12px;min-height:44px;background:rgba(18,26,58,.8)}
 </style>
@@ -204,6 +204,7 @@ input,select{min-height:44px;font-size:16px;border-radius:12px;background:var(--
   </div>
 </section>
 
+<div id="soundHint" style="display:none;position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:#ff8a65;color:#1a0b05;border-radius:14px;padding:10px 14px;font-size:15px;font-weight:700;text-align:center">Sem som? Desligue o modo silencioso do iPhone e aumente o volume. Depois toque em Pausar e Continuar.</div>
 <div id="vhold"></div>
 <script type="module">
 {
@@ -224,22 +225,34 @@ function loadVoices(){
 loadVoices(); speechSynthesis.onvoiceschanged = loadVoices;
 
 let speakingResolve = null;
+let audioOk = false;
+function soundHint(on){ const h = $('soundHint'); if (h) h.style.display = on && !audioOk ? 'block' : 'none'; }
 function speak(text){
   return new Promise(res => {
     if (ended) return res();
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = voices[+$('voice').value];
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : 'pt-BR';
-    u.rate = 0.86; u.pitch = 1.05;
     let done = false;
     const fin = () => { if (!done){ done = true; speakingResolve = null; res(); } };
     speakingResolve = fin;
-    u.onend = fin; u.onerror = fin;
-    setTimeout(fin, 2500 + text.length * 95);
-    speechSynthesis.speak(u);
+    const go = () => {
+      if (done) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const v = voices[+$('voice').value];
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : 'pt-BR';
+      u.rate = 0.86; u.pitch = 1.05; u.volume = 1;
+      let started = false;
+      u.onstart = () => { started = true; audioOk = true; soundHint(false); };
+      u.onend = fin; u.onerror = fin;
+      try { speechSynthesis.resume(); } catch {}
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!started) soundHint(true); }, 2500);
+      setTimeout(fin, 3500 + text.length * 95);
+    };
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go();
   });
+}
+function unlockVoice(t){
+  try { const u = new SpeechSynthesisUtterance(t); const v = voices[+$('voice').value]; if (v) u.voice = v; u.lang = v ? v.lang : 'pt-BR'; u.onstart = () => { audioOk = true; soundHint(false); }; speechSynthesis.speak(u); } catch {}
 }
 function hush(){ speechSynthesis.cancel(); if (speakingResolve) speakingResolve(); }
 $('testBtn').onclick = () => speak(`Olá, astronauta ${kid()}. Esta é a voz da missão.`);
@@ -535,7 +548,7 @@ function askFeel(title, spoken){
 /* ---------- Controles ---------- */
 $('pauseBtn').onclick = () => {
   paused = !paused; $('pauseBtn').textContent = paused ? 'Continuar' : 'Pausar';
-  if (paused) { hush(); cap('Missão em pausa'); }
+  if (paused) { hush(); cap('Missão em pausa'); } else if (!audioOk) unlockVoice('Continuando.');
 };
 $('skipBtn').onclick = () => { skip = true; hush(); };
 $('zeroBtn').onclick = () => { if (!inInter && phase !== 'pouso') { pendingInter = true; manualInter++; } };
@@ -543,7 +556,7 @@ $('endBtn').onclick = () => { ended = true; hush(); };
 
 let feelBefore = null, feelAfter = null, startedAt = null, manualInter = 0;
 $('startBtn').onclick = async () => {
-  try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; speechSynthesis.speak(w); } catch {}
+  unlockVoice('Iniciando a missão.');
   try { localStorage.setItem('missaoEstrelaCalma.nome', $('kid').value.trim()); } catch {}
   if ($('startBtn').disabled) return;
   $('startBtn').disabled = true;
