@@ -251,6 +251,7 @@ let acc = { b:0, bn:0, h:0, hn:0, pres:0, tot:0 };
 let live = { body:null, hands:null, present:false };
 const FLOOR = { pose:{agit:.025, calm:.012, cap:.012}, diff:{agit:.035, calm:.015, cap:.015} };
 let T = { agit:.025, calm:.012 };
+const fl = () => FLOOR[mode] || FLOOR.pose;
 const dcan = document.createElement('canvas'); dcan.width = 80; dcan.height = 60;
 const dctx = dcan.getContext('2d', { willReadFrequently:true });
 
@@ -285,7 +286,7 @@ async function openCamera(){
     $('modelPill').textContent = 'Modo simples: só movimento geral'; $('modelPill').className = 'pill bad';
     $('seenPill').style.display = 'none';
   }
-  T = { agit:FLOOR[mode].agit, calm:FLOOR[mode].calm };
+  T = { agit:fl().agit, calm:fl().calm };
   $('prep').textContent = 'Câmera pronta.';
   $('camBtn').textContent = 'Câmera ligada';
   requestAnimationFrame(proc);
@@ -361,7 +362,7 @@ function tick(){
   const sec = rec.length;
   rec.push({ phase: inInter ? 'zero' : phase, body: live.body, hands: live.hands, present: live.present });
   if (!calibrated && sec >= 25) {
-    const f = FLOOR[mode];
+    const f = fl();
     const m = median(rec.slice(3).map(r => r.body).filter(v => v != null));
     baseVal = m == null ? f.cap : Math.min(m, f.cap);
     T = { agit: Math.max(f.agit, 3*baseVal), calm: Math.max(f.calm, 1.6*baseVal) };
@@ -558,7 +559,7 @@ $('startBtn').onclick = async () => {
   rec = []; sessionOn = false; paused = false; skip = false; ended = false;
   inInter = false; pendingInter = false; interCount = 0; lastInterEnd = -999; interEvents = [];
   absentSince = null; absentWarned = false; calibrated = false; baseVal = null;
-  T = { agit:FLOOR[mode].agit, calm:FLOOR[mode].calm };
+  T = { agit:fl().agit, calm:fl().calm };
   feelBefore = await askFeel('Como está a sua nave agora?', 'Astronauta, antes de começar: como está a sua nave agora? Calma, mais ou menos, ou agitada?');
   hideVideo(); show('mission'); cap(''); startedAt = new Date();
   sessionOn = true;
