@@ -218,7 +218,8 @@ const show = id => { document.querySelectorAll('.screen').forEach(s => s.classLi
 let voices = [];
 function loadVoices(){
   voices = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
-  voices.sort((a,b) => (b.lang.toLowerCase()==='pt-br') - (a.lang.toLowerCase()==='pt-br'));
+  const rank = v => (/(melhorad|aprimorad|enhanced|premium|neural|natural)/i.test(v.name) ? 4 : 0) + (v.lang.toLowerCase()==='pt-br' ? 2 : 0) + (v.localService ? 0 : 1);
+  voices.sort((a,b) => rank(b) - rank(a));
   const sel = $('voice');
   sel.innerHTML = voices.length ? voices.map((v,i) => `<option value="${i}">${v.name.replace(/[<>&]/g,'')} (${v.lang})</option>`).join('') : '<option>Voz padrão do sistema</option>';
 }

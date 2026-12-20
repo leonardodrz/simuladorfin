@@ -151,7 +151,7 @@ const kid = () => ($('kid').value.trim() || 'piloto');
 
 /* ---------- Voz e sons ---------- */
 let voice = null;
-const pickVoice = () => { const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith('pt')); voice = v.find(x => x.lang.toLowerCase() === 'pt-br') || v[0] || null; };
+const pickVoice = () => { const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith('pt')); const rank = x => (/(melhorad|aprimorad|enhanced|premium|neural|natural)/i.test(x.name) ? 4 : 0) + (x.lang.toLowerCase()==='pt-br' ? 2 : 0); v.sort((p,q) => rank(q) - rank(p)); voice = v[0] || null; };
 pickVoice(); speechSynthesis.onvoiceschanged = pickVoice;
 let audioOk = false;
 function soundHint(on){ $('soundHint').style.display = on && !audioOk ? 'block' : 'none'; }
