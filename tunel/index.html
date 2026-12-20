@@ -438,7 +438,7 @@ function finish(){
   try { lock && lock.release(); } catch {}
   try { document.fullscreenElement && document.exitFullscreen(); } catch {}
   buildSummary(); show('summary');
-  speak(`Viagem concluída, piloto ${kid()}! Você pegou ${g.got} estrelas.`);
+  speak(`Viagem concluída, piloto ${kid()}! Você pegou ${g.got} ${g.got === 1 ? 'estrela' : 'estrelas'}.`);
 }
 $('againBtn').onclick = () => { showVideo(); show('setup'); };
 
@@ -450,9 +450,9 @@ let summaryText = '';
 function buildSummary(){
   const T = Math.max(1, g.t);
   const centerPct = Math.round(g.center / T * 100);
-  const perMin = (g.touches / T * 60).toFixed(1);
+  const perMin = (g.touches / T * 60).toFixed(1).replace('.', ',');
   const widthPct = Math.round(g.wFrac / g.w0 * 100);
-  $('kidTitle').textContent = `${g.got} estrelas!`;
+  $('kidTitle').textContent = g.got === 1 ? '1 estrela!' : `${g.got} estrelas!`;
   $('kidSub').textContent = `Maior viagem sem encostar: ${Math.round(g.best)} segundos`;
   const head = g.t < 30 ? 'Rodada curta demais para uma leitura confiável.'
     : `${kid()} manteve a bolinha no centro em ${centerPct}% do tempo, com ${g.touches} ${g.touches === 1 ? 'toque' : 'toques'} na parede.`;
