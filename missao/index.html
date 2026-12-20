@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missão Estrela Calma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1026;--deep:#070a1a;--ink:#eef1ff;--soft:#aab3d6;--teal:#5fd3c6;--coral:#ff8a65;--sun:#ffd36b;--line:#232b52;--card:#121a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+button,select{font:inherit;color:inherit}
+input{color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px}
+button{min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:10px 18px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.go{background:var(--teal);color:#06201d;border-color:var(--teal);font-weight:700}
+.screen{display:none;min-height:100vh}.screen.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup .wrap{max-width:1180px;margin:0 auto;padding:40px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+#setup h1{font-size:clamp(34px,5vw,52px)}
+#setup .lead{color:var(--soft);max-width:60ch}
+#setup ol{padding-left:1.2em;margin:18px 0}#setup li{margin:6px 0}
+.cam{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:var(--deep);border:2px solid var(--line)}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--soft)}
+.status{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pill{border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px}
+.pill.ok{border-color:var(--teal);color:var(--teal)}.pill.bad{border-color:var(--coral);color:var(--coral)}
+.meter{margin-top:14px}.meter .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.meter .fill{height:100%;width:0;background:var(--teal)}
+.meter small{color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+input,select{min-height:44px;font-size:16px;border-radius:12px;background:var(--card);border:2px solid var(--line);padding:8px 12px;font-size:16px;max-width:100%}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media(max-width:820px){#setup .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="setup" class="screen on">
+  <div class="wrap">
+    <div>
+      <h1>Missão Estrela Calma</h1>
+      <p class="lead">Sessão guiada de mindfulness de cerca de 7 minutos, com tema espacial e narração em português. A câmera não dá nota nem corrige: quando detecta agitação no corpo, a sessão muda para um exercício de movimento lento. Mexer as mãos é permitido e não conta como agitação. O resumo fica só para você, no final.</p>
+      <ol>
+        <li>Apoie o celular ou o computador à frente da criança, a cerca de 1,5 m, com a cabeça, os ombros e as mãos visíveis. No celular, use a tela em pé.</li>
+        <li>Toque em Ligar câmera e confira se aparece "Criança visível".</li>
+        <li>Teste a voz, ajuste o volume e toque em Iniciar missão.</li>
+      </ol>
+      <div class="row">
+        <button id="camBtn" class="go">Ligar câmera</button>
+        <button id="testBtn">Testar voz</button>
+      </div>
+      <div class="row">
+        <label for="kid">Nome do astronauta</label>
+        <input id="kid" autocomplete="off" maxlength="20" placeholder="Nome">
+      </div>
+      <div class="row">
+        <label for="voice">Voz</label>
+        <select id="voice"></select>
+      </div>
+      <div class="row">
+        <button id="startBtn" class="go" disabled>Iniciar missão</button>
+      </div>
+      <p class="note">O vídeo é processado só neste aparelho. Nada é gravado nem enviado. O nome e o histórico de sessões ficam salvos apenas neste navegador.</p>
+    </div>
+    <div>
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="msg" id="camMsg">A câmera aparece aqui</div>
+      </div>
+      <div class="status">
+        <span class="pill" id="modelPill">Modelo: aguardando</span>
+        <span class="pill" id="seenPill">Criança visível: não</span>
+      </div>
+      <div class="meter">
+        <small>Nível de movimento do corpo agora</small>
+        <div class="bar"><div class="fill" id="meterFill"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#feel{background:var(--deep)}
+#feel .wrap{max-width:1000px;margin:0 auto;padding:60px 20px;text-align:center}
+#feel h2{font-size:clamp(32px,5vw,48px)}
+.feels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
+.feels button{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 10px;border-radius:24px;font-size:22px;font-family:Fredoka,sans-serif}
+.feels svg{width:min(150px,26vw);height:auto}
+@media(max-width:520px){.feels{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="feel" class="screen">
+  <div class="wrap">
+    <h2 id="feelTitle">Como está a sua nave agora?</h2>
+    <div class="feels" id="feels"></div>
+  </div>
+</section>
+
+<style>
+#mission{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#16204a 0,var(--bg) 55%,var(--deep) 100%);overflow:hidden}
+#mission.on{display:block}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+#phaseName{position:absolute;top:22px;left:0;right:0;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3vw,30px);color:var(--soft)}
+#dots{position:absolute;top:66px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+#dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+#dots i.done{background:var(--teal)}#dots i.now{background:var(--sun)}
+#caption{position:absolute;bottom:90px;left:20px;right:20px;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(22px,3.2vw,34px);line-height:1.25;max-width:900px;margin:0 auto}
+.ctrl{position:absolute;right:16px;bottom:16px;display:flex;gap:8px;opacity:.55}
+.ctrl:hover,.ctrl:focus-within{opacity:1}
+.ctrl button{font-size:14px;padding:6px 12px;min-height:44px;background:rgba(18,26,58,.8)}
+</style>
+<section id="mission" class="screen" aria-live="polite">
+  <svg id="sky" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g id="stars"></g>
+    <g id="planetWrap" transform="translate(500 360)">
+      <g id="planet">
+        <circle r="210" fill="#5fd3c6" opacity=".08"/>
+        <circle r="160" fill="#5fd3c6" opacity=".12"/>
+        <circle r="118" fill="#3aa79c"/>
+        <path d="M-108 -30 Q-40 -60 30 -38 T112 -20" stroke="#7fe3d7" stroke-width="16" fill="none" opacity=".7" stroke-linecap="round"/>
+        <path d="M-112 30 Q-30 10 40 34 T110 26" stroke="#2b8a80" stroke-width="20" fill="none" opacity=".8" stroke-linecap="round"/>
+        <circle cx="-38" cy="-62" r="14" fill="#9cf0e4" opacity=".6"/>
+        <ellipse rx="190" ry="34" fill="none" stroke="#ffd36b" stroke-width="7" opacity=".8" transform="rotate(-14)"/>
+      </g>
+    </g>
+    <g id="rocket" transform="translate(820 170) rotate(35)" opacity=".9">
+      <path d="M0 -40 C14 -24 16 0 12 24 L-12 24 C-16 0 -14 -24 0 -40Z" fill="#eef1ff"/>
+      <circle cy="-8" r="6" fill="#5fd3c6"/>
+      <path d="M-12 14 L-22 30 L-12 26Z M12 14 L22 30 L12 26Z" fill="#ff8a65"/>
+      <path d="M-7 26 L0 44 L7 26Z" fill="#ffd36b"/>
+    </g>
+  </svg>
+  <div id="phaseName"></div>
+  <div id="dots"></div>
+  <div id="caption"></div>
+  <div class="ctrl">
+    <button id="pauseBtn">Pausar</button>
+    <button id="skipBtn">Pular fase</button>
+    <button id="endBtn">Encerrar</button>
+  </div>
+</section>
+
+<style>
+#summary .wrap{max-width:1180px;margin:0 auto;padding:40px 20px 60px}
+#summary h1{font-size:clamp(30px,4.4vw,46px);max-width:24ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:26px 0}
+.fig{border-top:3px solid var(--line);padding-top:10px}
+.fig b{display:block;font-family:Fredoka,sans-serif;font-size:clamp(30px,4vw,42px);line-height:1.1}
+.fig span{color:var(--soft);font-size:15px}
+.fig.acc{border-color:var(--teal)}.fig.acc b{color:var(--teal)}
+@media(max-width:720px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl{display:flex;height:48px;border-radius:10px;overflow:hidden;background:var(--line)}
+.tl i{flex:1 1 0;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--soft);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.phrow{display:grid;grid-template-columns:12em minmax(0,1fr) 4em;gap:12px;align-items:center;margin:8px 0;font-size:16px}
+.phrow .b{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.phrow .b i{display:block;height:100%;background:var(--teal)}
+@media(max-width:520px){.phrow{grid-template-columns:8em minmax(0,1fr) 3.5em;font-size:14px}}
+#summary h2{font-size:26px;margin-top:38px}
+#summary ul{padding-left:1.2em}#summary li{margin:6px 0}
+.hist{width:100%;border-collapse:collapse;font-size:15px}
+.hist th,.hist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.hist th{color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+<section id="summary" class="screen">
+  <div class="wrap">
+    <h1 id="headline"></h1>
+    <p id="subline" style="color:var(--soft);max-width:70ch"></p>
+    <div class="figs" id="figs"></div>
+    <h2>Linha do tempo do movimento</h2>
+    <div class="tl" id="timeline"></div>
+    <div class="legend">
+      <span style="--c:var(--teal)">Calmo</span>
+      <span style="--c:var(--sun)">Movimento moderado</span>
+      <span style="--c:var(--coral)">Agitação do corpo</span>
+      <span style="--c:#8f7cff">Gravidade zero</span>
+      <span style="--c:#3a4270">Fora da câmera</span>
+    </div>
+    <h2>Calma por fase</h2>
+    <div id="phases"></div>
+    <h2>O que observar</h2>
+    <ul id="notes"></ul>
+    <div class="row">
+      <button id="copyBtn">Copiar resumo</button>
+      <button id="againBtn" class="go">Nova missão</button>
+      <span id="copyMsg" style="color:var(--soft);font-size:15px"></span>
+    </div>
+    <h2>Histórico neste aparelho</h2>
+    <div class="scroll"><table class="hist" id="hist"></table></div>
+    <div class="row"><button id="clearBtn">Apagar histórico</button></div>
+    <p class="note">Os limites de movimento são calibrados nos primeiros 25 segundos de cada sessão. São uma estimativa aproximada, útil para comparar sessões entre si, não uma medida clínica.</p>
+  </div>
+</section>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const kid = () => ($('kid').value.trim() || 'astronauta').replace(/[<>&]/g,'');
+try { $('kid').value = localStorage.getItem('missaoEstrelaCalma.nome') || ''; } catch {}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
+
+/* ---------- Voz ---------- */
+let voices = [];
+function loadVoices(){
+  voices = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
+  voices.sort((a,b) => (b.lang.toLowerCase()==='pt-br') - (a.lang.toLowerCase()==='pt-br'));
+  const sel = $('voice');
+  sel.innerHTML = voices.length ? voices.map((v,i) => `<option value="${i}">${v.name.replace(/[<>&]/g,'')} (${v.lang})</option>`).join('') : '<option>Voz padrão do sistema</option>';
+}
+loadVoices(); speechSynthesis.onvoiceschanged = loadVoices;
+
+let speakingResolve = null;
+function speak(text){
+  return new Promise(res => {
+    if (ended) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices[+$('voice').value];
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'pt-BR';
+    u.rate = 0.86; u.pitch = 1.05;
+    let done = false;
+    const fin = () => { if (!done){ done = true; speakingResolve = null; res(); } };
+    speakingResolve = fin;
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 2500 + text.length * 95);
+    speechSynthesis.speak(u);
+  });
+}
+function hush(){ speechSynthesis.cancel(); if (speakingResolve) speakingResolve(); }
+$('testBtn').onclick = () => speak(`Olá, astronauta ${kid()}. Esta é a voz da missão.`);
+
+/* ---------- Câmera e análise ---------- */
+const video = $('video'), ov = $('overlay'), octx = ov.getContext('2d');
+let mode = 'none', landmarker = null, prevLm = null, prevGray = null, lastProc = 0;
+let acc = { b:0, bn:0, h:0, hn:0, pres:0, tot:0 };
+let live = { body:null, hands:null, present:false };
+const FLOOR = { pose:{agit:.025, calm:.012, cap:.012}, diff:{agit:.035, calm:.015, cap:.015} };
+let T = { agit:.025, calm:.012 };
+const dcan = document.createElement('canvas'); dcan.width = 80; dcan.height = 60;
+const dctx = dcan.getContext('2d', { willReadFrequently:true });
+
+$('camBtn').onclick = async () => {
+  $('camBtn').disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:640, height:480, facingMode:'user' }, audio:false });
+    video.srcObject = stream; await video.play();
+    $('camMsg').style.display = 'none';
+    ov.width = video.videoWidth; ov.height = video.videoHeight;
+  } catch(e) {
+    $('camMsg').textContent = 'Não foi possível abrir a câmera. Abra pelo endereço https no Safari ou no Chrome e permita o acesso à câmera.';
+    $('camBtn').disabled = false; return;
+  }
+  $('modelPill').textContent = 'Modelo: carregando';
+  try {
+    const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs = await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts = d => ({ baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate:d }, runningMode:'VIDEO', numPoses:1 });
+    try { landmarker = await mp.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch { landmarker = await mp.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+    mode = 'pose';
+    $('modelPill').textContent = 'Modelo de postura: ativo'; $('modelPill').className = 'pill ok';
+  } catch(e) {
+    mode = 'diff';
+    $('modelPill').textContent = 'Modo simples: só movimento geral'; $('modelPill').className = 'pill bad';
+    $('seenPill').style.display = 'none';
+  }
+  T = { agit:FLOOR[mode].agit, calm:FLOOR[mode].calm };
+  $('startBtn').disabled = false;
+  requestAnimationFrame(proc);
+  setInterval(tick, 1000);
+};
+
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function proc(now){
+  requestAnimationFrame(proc);
+  if (video.readyState < 2 || now - lastProc < 66) return;
+  lastProc = now; acc.tot++;
+  if (mode === 'pose') {
+    let r; try { r = landmarker.detectForVideo(video, now); } catch { return; }
+    const lm = r.landmarks && r.landmarks[0];
+    const onSetup = $('setup').classList.contains('on');
+    if (onSetup) octx.clearRect(0,0,ov.width,ov.height);
+    if (!lm) { prevLm = null; return; }
+    const ls = lm[11], rs = lm[12];
+    const sw = dist(ls, rs);
+    if (sw < .03 || ls.visibility < .5 || rs.visibility < .5) { prevLm = null; return; }
+    acc.pres++;
+    if (onSetup) {
+      octx.fillStyle = '#5fd3c6';
+      [0,11,12,13,14,15,16].forEach(i => { if (lm[i].visibility > .4){ octx.beginPath(); octx.arc(lm[i].x*ov.width, lm[i].y*ov.height, 7, 0, 7); octx.fill(); } });
+    }
+    if (prevLm) {
+      let s = 0, n = 0;
+      [0,11,12,23,24].forEach(i => { if (lm[i].visibility > .5 && prevLm[i].v > .5){ s += dist(lm[i], prevLm[i]) / sw; n++; } });
+      if (n) { acc.b += s/n; acc.bn++; }
+      let hs = 0, hn = 0;
+      [15,16].forEach(i => { if (lm[i].visibility > .3 && prevLm[i].v > .3){ hs += dist(lm[i], prevLm[i]) / sw; hn++; } });
+      if (hn) { acc.h += hs/hn; acc.hn++; }
+    }
+    prevLm = lm.map(p => ({ x:p.x, y:p.y, v:p.visibility }));
+  } else if (mode === 'diff') {
+    dctx.drawImage(video, 0, 0, 80, 60);
+    const d = dctx.getImageData(0,0,80,60).data;
+    const g = new Float32Array(4800);
+    for (let i = 0; i < 4800; i++) g[i] = (d[i*4] + d[i*4+1] + d[i*4+2]) / 3;
+    if (prevGray) { let s = 0; for (let i = 0; i < 4800; i++) s += Math.abs(g[i] - prevGray[i]); acc.b += s / 4800 / 255; acc.bn++; }
+    prevGray = g; acc.pres++;
+  }
+}
+
+/* ---------- Registro por segundo ---------- */
+let rec = [], sessionOn = false, paused = false, skip = false, ended = false;
+let phase = 'prep', inInter = false, pendingInter = false, interCount = 0, lastInterEnd = -999, interEvents = [];
+let absentSince = null, absentWarned = false, calibrated = false, baseVal = null;
+
+function median(a){ if (!a.length) return null; const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
+
+function tick(){
+  live = {
+    body: acc.bn ? acc.b/acc.bn : null,
+    hands: acc.hn ? acc.h/acc.hn : null,
+    present: mode === 'diff' ? true : (acc.tot ? acc.pres/acc.tot > .5 : false)
+  };
+  acc = { b:0, bn:0, h:0, hn:0, pres:0, tot:0 };
+  const pct = live.body == null ? 0 : Math.min(100, live.body / (T.agit*1.4) * 100);
+  $('meterFill').style.width = pct + '%';
+  $('meterFill').style.background = live.body > T.agit ? 'var(--coral)' : live.body > T.calm ? 'var(--sun)' : 'var(--teal)';
+  $('seenPill').textContent = 'Criança visível: ' + (live.present ? 'sim' : 'não');
+  $('seenPill').className = 'pill ' + (live.present ? 'ok' : 'bad');
+
+  if (!sessionOn || paused) return;
+  const sec = rec.length;
+  rec.push({ phase: inInter ? 'zero' : phase, body: live.body, hands: live.hands, present: live.present });
+  if (!calibrated && sec >= 25) {
+    const f = FLOOR[mode];
+    const m = median(rec.slice(3).map(r => r.body).filter(v => v != null));
+    baseVal = m == null ? f.cap : Math.min(m, f.cap);
+    T = { agit: Math.max(f.agit, 3*baseVal), calm: Math.max(f.calm, 1.6*baseVal) };
+    calibrated = true;
+  }
+  if (calibrated && !inInter && !pendingInter && phase !== 'pouso' && interCount < 3 && sec - lastInterEnd > 75) {
+    const hot = rec.slice(-7).filter(r => r.body != null && r.body > T.agit).length;
+    if (hot >= 5) pendingInter = true;
+  }
+  if (!live.present) { if (absentSince == null) absentSince = sec; }
+  else { absentSince = null; absentWarned = false; }
+}
+
+/* ---------- Cena ---------- */
+const stars = $('stars');
+stars.innerHTML = Array.from({length:110}, () => {
+  const r = Math.random();
+  return `<circle cx="${(Math.random()*1000).toFixed(1)}" cy="${(Math.random()*700).toFixed(1)}" r="${(r*r*2.2+.5).toFixed(2)}" fill="#eef1ff" opacity="${(.25+Math.random()*.6).toFixed(2)}"/>`;
+}).join('');
+let planetMode = 'drift', breathStart = 0;
+const INH = 4000, EXH = 6000;
+const ease = x => .5 - Math.cos(Math.PI*x)/2;
+function draw(t){
+  requestAnimationFrame(draw);
+  if (!$('mission').classList.contains('on')) return;
+  let s = 1, y = 0;
+  if (planetMode === 'breath') {
+    const c = (t - breathStart) % (INH+EXH);
+    s = c < INH ? .78 + .4*ease(c/INH) : 1.18 - .4*ease((c-INH)/EXH);
+  } else if (planetMode === 'float') {
+    s = .95; y = Math.sin(t/1800)*26;
+  } else {
+    s = .96 + .05*Math.sin(t/9000*2*Math.PI);
+  }
+  $('planet').setAttribute('transform', `translate(0 ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
+  stars.setAttribute('transform', `rotate(${(t/4000 % 360).toFixed(2)} 500 350)`);
+  const ry = Math.sin(t/2600)*10;
+  $('rocket').setAttribute('transform', `translate(820 ${(170+ry).toFixed(1)}) rotate(35)`);
+}
+requestAnimationFrame(draw);
+
+const PH = [
+  { id:'prep', name:'Cadeira de comando' },
+  { id:'resp', name:'Respiração de foguete' },
+  { id:'nave', name:'Checagem da nave' },
+  { id:'som', name:'Sensores de som' },
+  { id:'pouso', name:'Pouso suave' }
+];
+const PHNAME = Object.fromEntries(PH.map(p => [p.id, p.name])); PHNAME.zero = 'Gravidade zero';
+function setPhase(id){
+  phase = id; skip = false;
+  $('phaseName').textContent = PHNAME[id];
+  const k = PH.findIndex(p => p.id === id);
+  $('dots').innerHTML = PH.map((p,i) => `<i class="${i<k?'done':i===k?'now':''}"></i>`).join('');
+}
+const cap = t => { $('caption').textContent = t; };
+
+/* ---------- Fluxo da narração ---------- */
+async function wait(ms){
+  let left = ms;
+  while (left > 0) {
+    if (ended || skip) return;
+    if (paused) { await sleep(100); continue; }
+    if (pendingInter && !inInter) { pendingInter = false; await interlude(); return; }
+    if (mode === 'pose' && !inInter && absentSince != null && rec.length - absentSince >= 8 && !absentWarned) {
+      absentWarned = true;
+      await speak('Astronauta, a câmera não está te vendo. Volte para a cadeira de comando quando puder.');
+      let waited = 0;
+      while (!live.present && !ended && !skip && waited < 90000) { await sleep(250); waited += 250; }
+      if (live.present && !ended && !skip) await speak('Que bom, você voltou. Vamos continuar a missão.');
+      return;
+    }
+    await sleep(100); left -= 100;
+  }
+}
+async function say(text, after = 1500){
+  if (ended || skip) return;
+  cap(text);
+  await speak(text);
+  await wait(after);
+}
+
+async function interlude(){
+  inInter = true; interCount++;
+  const start = rec.length, prevMode = planetMode;
+  planetMode = 'float';
+  $('phaseName').textContent = 'Gravidade zero';
+  const keep = skip; skip = false;
+  const lines = [
+    ['Atenção, astronauta! Entramos numa zona de gravidade zero.', 1500],
+    ['Aqui tudo se mexe bem devagar. Levante os braços, como se eles estivessem flutuando.', 6000],
+    ['Mexa os braços bem, bem devagar, como um astronauta andando na Lua.', 10000],
+    ['Agora deixe os braços descerem devagarinho, até pousarem nas pernas.', 6000],
+    ['Saímos da gravidade zero. Vamos continuar a missão.', 1200]
+  ];
+  for (const [t,a] of lines) { if (ended || skip) break; cap(t); await speak(t); let l = a; while (l > 0 && !ended && !skip) { if (!paused) l -= 100; await sleep(100); } }
+  skip = keep;
+  interEvents.push({ start, end: rec.length, phase });
+  lastInterEnd = rec.length; inInter = false;
+  planetMode = prevMode;
+  $('phaseName').textContent = PHNAME[phase];
+}
+
+async function runMission(){
+  setPhase('prep'); planetMode = 'drift';
+  await say(`Olá, astronauta ${kid()}. Bem-vindo à Missão Estrela Calma.`);
+  await say('Sente na sua cadeira de comando. Os pés no chão e as costas apoiadas.');
+  await say('Suas mãos podem ficar onde for mais confortável. Se elas quiserem mexer, tudo bem.');
+  await say('Quando quiser, feche os olhos. Ou olhe para o planeta na tela.', 3000);
+
+  if (ended) return; setPhase('resp');
+  await say('Primeiro, vamos ligar os motores com a respiração.');
+  await say('Quando o planeta crescer, puxe o ar pelo nariz, devagar.', 800);
+  await say('Quando ele diminuir, solte o ar pela boca, como a fumaça do foguete.', 1000);
+  for (let c = 0; c < 6 && !ended && !skip; c++) {
+    planetMode = 'breath'; breathStart = performance.now();
+    cap('Puxa o ar...'); if (c < 3) speak('Puxa o ar.');
+    await wait(INH);
+    if (ended || skip) break;
+    planetMode = 'breath';
+    cap('E solta...'); if (c < 3) speak('E solta, devagar.'); if (c === 4) speak('Muito bem. Os motores estão esquentando.');
+    await wait(EXH);
+  }
+  planetMode = 'drift';
+  await say('Motores ligados. A nave está pronta para voar.', 2000);
+
+  if (ended) return; setPhase('nave');
+  await say('Agora vamos checar a nave, parte por parte.');
+  await say('Comece pelos pés. Sinta os pés encostando no chão. Eles são as rodas de pouso.', 8000);
+  await say('Agora as pernas. Elas estão pesadas e firmes, como a base do foguete.', 8000);
+  await say('Coloque a atenção na barriga. Sinta a barriga subir e descer com o ar.', 10000);
+  await say('Agora as mãos. Elas são os controles da nave. Se quiser, mexa os dedos bem devagar e sinta cada um deles.', 10000);
+  await say('Os ombros. Suba os ombros até perto das orelhas.', 2500);
+  await say('E deixe cair. Bem soltinho.', 3000);
+  await say('Mais uma vez. Sobe os ombros.', 2500);
+  await say('E solta.', 4000);
+  await say('Por último, o rosto. Deixe a testa e a boca bem moles.', 8000);
+  await say('Checagem completa. Todos os sistemas funcionando.', 2000);
+
+  if (ended) return; setPhase('som');
+  await say('A nave está flutuando no espaço. Agora vamos ligar os sensores de som.');
+  await say('Escute com atenção. Quantos sons diferentes você consegue ouvir? Não precisa falar. Conte nos dedos.', 25000);
+  await say('Talvez um som perto, talvez um som longe. Cada som é uma estrela que você encontrou.', 20000);
+
+  if (ended) return; setPhase('pouso');
+  await say('A missão está terminando. Hora de voltar para a Terra.');
+  await say('Respire fundo uma vez.', 3500);
+  await say('E solte.', 3000);
+  await say('Mexa os dedos das mãos e dos pés. Estique os braços, como quando você acorda.', 6000);
+  await say('Quando estiver pronto, abra os olhos.', 3000);
+  await say(`Missão cumprida, astronauta ${kid()}. Você foi muito bem.`, 1500);
+}
+
+/* ---------- Como está a nave ---------- */
+const FEELS = [
+  { id:'calma', label:'Calma', svg:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#3aa79c"/><path d="M22 52 Q60 40 98 54" stroke="#7fe3d7" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="60" rx="58" ry="12" fill="none" stroke="#ffd36b" stroke-width="5" transform="rotate(-12 60 60)"/></svg>' },
+  { id:'meio', label:'Mais ou menos', svg:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#e0b44a"/><path d="M20 50 Q40 38 60 52 T100 50" stroke="#ffe08a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M22 74 Q42 62 62 76 T98 72" stroke="#b8892a" stroke-width="9" fill="none" stroke-linecap="round"/></svg>' },
+  { id:'agitada', label:'Agitada', svg:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#e9704f"/><path d="M60 60 m-26 0 a26 26 0 1 1 26 26 a16 16 0 1 1 -10 -26" stroke="#ffc2ad" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M8 30 l14 6 M112 86 l-14 -6 M100 18 l-8 12" stroke="#ff8a65" stroke-width="6" stroke-linecap="round"/></svg>' }
+];
+const FEELNAME = Object.fromEntries(FEELS.map(f => [f.id, f.label]));
+$('feels').innerHTML = FEELS.map(f => `<button data-f="${f.id}">${f.svg}<span>${f.label}</span></button>`).join('');
+let feelResolve = null;
+$('feels').addEventListener('click', e => { const b = e.target.closest('button'); if (b && feelResolve) { hush(); feelResolve(b.dataset.f); feelResolve = null; } });
+function askFeel(title, spoken){
+  $('feelTitle').textContent = title; show('feel');
+  speak(spoken);
+  return new Promise(r => { feelResolve = r; });
+}
+
+/* ---------- Controles ---------- */
+$('pauseBtn').onclick = () => {
+  paused = !paused; $('pauseBtn').textContent = paused ? 'Continuar' : 'Pausar';
+  if (paused) { hush(); cap('Missão em pausa'); }
+};
+$('skipBtn').onclick = () => { skip = true; hush(); };
+$('endBtn').onclick = () => { ended = true; hush(); };
+
+let feelBefore = null, feelAfter = null, startedAt = null;
+$('startBtn').onclick = async () => {
+  try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; speechSynthesis.speak(w); } catch {}
+  try { localStorage.setItem('missaoEstrelaCalma.nome', $('kid').value.trim()); } catch {}
+  try { await document.documentElement.requestFullscreen(); } catch {}
+  let lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch {}
+  rec = []; sessionOn = false; paused = false; skip = false; ended = false;
+  inInter = false; pendingInter = false; interCount = 0; lastInterEnd = -999; interEvents = [];
+  absentSince = null; absentWarned = false; calibrated = false; baseVal = null;
+  T = { agit:FLOOR[mode].agit, calm:FLOOR[mode].calm };
+  feelBefore = await askFeel('Como está a sua nave agora?', 'Astronauta, antes de começar: como está a sua nave agora? Calma, mais ou menos, ou agitada?');
+  show('mission'); cap(''); startedAt = new Date();
+  sessionOn = true;
+  await runMission();
+  sessionOn = false;
+  const wasEnded = ended; ended = false; hush();
+  feelAfter = await askFeel('E agora, como está a sua nave?', wasEnded ? 'Como está a sua nave agora?' : 'E agora, depois da missão, como está a sua nave?');
+  try { lock && lock.release(); } catch {}
+  try { document.fullscreenElement && document.exitFullscreen(); } catch {}
+  buildSummary();
+  show('summary');
+};
+$('againBtn').onclick = () => show('setup');
+
+/* ---------- Resumo ---------- */
+const HKEY = 'missaoEstrelaCalma.v1';
+const loadH = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+const saveH = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch {} };
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+const fmtT = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let summaryText = '';
+
+function cls(r){
+  if (mode === 'pose' && !r.present) return 'absent';
+  if (r.body == null) return 'absent';
+  return r.body > T.agit ? 'agit' : r.body > T.calm ? 'mod' : 'calm';
+}
+function buildSummary(){
+  const n = rec.length;
+  const valid = rec.filter(r => cls(r) !== 'absent');
+  const pctOf = k => valid.length ? Math.round(valid.filter(r => cls(r) === k).length / valid.length * 100) : 0;
+  const calmPct = pctOf('calm'), modPct = pctOf('mod'), agitPct = pctOf('agit');
+  const absentS = rec.filter(r => cls(r) === 'absent').length;
+  const handsV = rec.filter(r => r.hands != null);
+  const handsPct = handsV.length ? Math.round(handsV.filter(r => r.hands > .03).length / handsV.length * 100) : null;
+
+  const per = PH.map(p => {
+    const rs = rec.filter(r => r.phase === p.id && cls(r) !== 'absent');
+    return { ...p, n: rs.length, calm: rs.length ? Math.round(rs.filter(r => cls(r) === 'calm').length / rs.length * 100) : null, mean: avg(rs.map(r => r.body)) };
+  });
+  const ranked = per.filter(p => p.n >= 15).sort((a,b) => a.mean - b.mean);
+  const calmest = ranked[0], hardest = ranked[ranked.length-1];
+
+  const effects = interEvents.map(ev => {
+    const before = avg(rec.slice(Math.max(0, ev.start-20), ev.start).map(r => r.body).filter(v => v != null));
+    const after = avg(rec.slice(ev.end, ev.end+20).map(r => r.body).filter(v => v != null));
+    return { ...ev, before, after, helped: before && after != null ? after < before * .7 : null };
+  });
+
+  const headline = valid.length < 10
+    ? 'Sessão curta demais para uma leitura confiável.'
+    : `${kid()} ficou calmo em ${calmPct}% da missão${calmest ? `; a fase mais tranquila foi ${calmest.name}` : ''}.`;
+  $('headline').textContent = headline;
+  $('subline').textContent = `Sessão de ${startedAt.toLocaleDateString('pt-BR')} às ${startedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}, duração ${fmtT(n)}. Antes: ${FEELNAME[feelBefore]}. Depois: ${FEELNAME[feelAfter]}.${mode==='diff' ? ' Modo simples: sem separar mãos e corpo.' : ''}`;
+
+  const figs = [
+    { v: calmPct + '%', l: 'do tempo calmo', a: true },
+    { v: agitPct + '%', l: 'com agitação do corpo' },
+    { v: String(interEvents.length), l: interEvents.length === 1 ? 'pausa de gravidade zero' : 'pausas de gravidade zero' },
+    { v: handsPct == null ? 'n/d' : handsPct + '%', l: 'com as mãos ativas' }
+  ];
+  $('figs').innerHTML = figs.map(f => `<div class="fig${f.a?' acc':''}"><b>${esc(f.v)}</b><span>${esc(f.l)}</span></div>`).join('');
+
+  const COL = { calm:'var(--teal)', mod:'var(--sun)', agit:'var(--coral)', absent:'#3a4270' };
+  $('timeline').innerHTML = rec.map(r => `<i style="background:${r.phase==='zero' && cls(r)!=='absent' ? '#8f7cff' : COL[cls(r)]}" title="${esc(PHNAME[r.phase])}"></i>`).join('');
+
+  $('phases').innerHTML = per.map(p => `<div class="phrow"><span>${esc(p.name)}</span><div class="b"><i style="width:${p.calm ?? 0}%"></i></div><span>${p.calm == null ? 'n/d' : p.calm + '%'}</span></div>`).join('');
+
+  const notes = [];
+  if (calmest && hardest && calmest !== hardest) notes.push(`Maior movimento em ${hardest.name}, menor em ${calmest.name}. Vale dar mais tempo ao tipo de exercício de ${calmest.name} nas próximas sessões.`);
+  effects.forEach((e,i) => {
+    if (e.helped === true) notes.push(`A pausa de gravidade zero ${i+1} (em ${PHNAME[e.phase]}, ${fmtT(e.start)}) reduziu o movimento do corpo nos 20 segundos seguintes. Movimento guiado parece ajudá-lo a se reorganizar.`);
+    else if (e.helped === false) notes.push(`A pausa de gravidade zero ${i+1} (em ${PHNAME[e.phase]}, ${fmtT(e.start)}) não reduziu o movimento logo em seguida.`);
+  });
+  if (interEvents.length === 3) notes.push('A sessão chegou ao limite de três pausas de movimento. Na próxima, uma versão mais curta ou com mais movimento pode funcionar melhor.');
+  if (handsPct != null && handsPct >= 30) notes.push(`As mãos estiveram ativas em ${handsPct}% do tempo. Isso não foi tratado como agitação, porque é a forma dele se regular.`);
+  if (absentS >= 10) notes.push(`Ficou ${absentS} segundos fora da câmera.`);
+  const order = { calma:0, meio:1, agitada:2 };
+  if (order[feelAfter] < order[feelBefore]) notes.push(`Ele próprio relatou melhora: de ${FEELNAME[feelBefore]} para ${FEELNAME[feelAfter]}. O relato dele vale mais do que a leitura da câmera.`);
+  else if (order[feelAfter] > order[feelBefore]) notes.push(`Ele relatou piora: de ${FEELNAME[feelBefore]} para ${FEELNAME[feelAfter]}. Vale conversar sobre o que não foi agradável.`);
+  else notes.push(`O relato dele ficou igual: ${FEELNAME[feelBefore]} antes e depois.`);
+  $('notes').innerHTML = notes.map(t => `<li>${esc(t)}</li>`).join('');
+
+  summaryText = [headline, $('subline').textContent, '', ...figs.map(f => `${f.v} ${f.l}`), '', 'Calma por fase:', ...per.map(p => `- ${p.name}: ${p.calm == null ? 'n/d' : p.calm + '%'}`), '', 'Observações:', ...notes.map(t => '- ' + t)].join('\n');
+
+  if (valid.length >= 10) {
+    const h = loadH();
+    h.unshift({ d: startedAt.toISOString(), dur: n, calm: calmPct, agit: agitPct, inter: interEvents.length, b: feelBefore, a: feelAfter, best: calmest ? calmest.name : '' });
+    saveH(h.slice(0, 30));
+  }
+  renderHist();
+}
+function renderHist(){
+  const h = loadH();
+  $('hist').innerHTML = h.length
+    ? '<tr><th>Data</th><th>Duração</th><th>Calmo</th><th>Pausas</th><th>Antes → depois</th><th>Fase mais calma</th></tr>' + h.map(x => `<tr><td>${esc(new Date(x.d).toLocaleDateString('pt-BR'))}</td><td>${esc(fmtT(x.dur))}</td><td>${esc(x.calm)}%</td><td>${esc(x.inter)}</td><td>${esc(FEELNAME[x.b] || '')} → ${esc(FEELNAME[x.a] || '')}</td><td>${esc(x.best)}</td></tr>`).join('')
+    : '<tr><td>Nenhuma sessão salva ainda.</td></tr>';
+}
+$('clearBtn').onclick = () => { saveH([]); renderHist(); };
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(summaryText); $('copyMsg').textContent = 'Resumo copiado.'; }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = summaryText; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); $('copyMsg').textContent = 'Resumo copiado.'; } catch { $('copyMsg').textContent = 'Não foi possível copiar.'; }
+    ta.remove();
+  }
+};
+}
+</script>
+</body>
+</html>
