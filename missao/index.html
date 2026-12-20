@@ -47,7 +47,7 @@ input,select{min-height:44px;font-size:16px;border-radius:12px;background:var(--
   <div class="wrap">
     <div>
       <h1>Missão Estrela Calma</h1>
-      <p class="lead">Sessão guiada de mindfulness de cerca de 7 minutos, com tema espacial e narração em português. A câmera não dá nota nem corrige: quando detecta agitação no corpo, a sessão muda para um exercício de movimento lento. Mexer as mãos é permitido e não conta como agitação. O resumo fica só para você, no final.</p>
+      <p class="lead">Sessão guiada de mindfulness de cerca de 10 minutos, que ensina a respirar passo a passo, com tema espacial e narração em português. A câmera não dá nota nem corrige: quando detecta agitação no corpo, a sessão muda para um exercício de movimento lento. Mexer as mãos é permitido e não conta como agitação. O resumo fica só para você, no final.</p>
       <ol>
         <li>Apoie o celular ou o computador à frente da criança, a cerca de 1,5 m, com a cabeça, os ombros e as mãos visíveis. No celular, use a tela em pé.</li>
         <li>Toque em Ligar câmera e confira se aparece "Criança visível".</li>
@@ -396,7 +396,7 @@ stars.innerHTML = Array.from({length:110}, () => {
   return `<circle cx="${(Math.random()*1000).toFixed(1)}" cy="${(Math.random()*700).toFixed(1)}" r="${(r*r*2.2+.5).toFixed(2)}" fill="#eef1ff" opacity="${(.25+Math.random()*.6).toFixed(2)}"/>`;
 }).join('');
 let planetMode = 'drift', breathStart = 0;
-const INH = 4000, EXH = 6000;
+let INH = 3000, EXH = 4000;
 const ease = x => .5 - Math.cos(Math.PI*x)/2;
 function draw(t){
   requestAnimationFrame(draw);
@@ -479,6 +479,20 @@ async function interlude(){
   $('phaseName').textContent = PHNAME[phase];
 }
 
+const NUM = ['um','dois','três','quatro','cinco','seis'];
+async function breath(inS, outS, o){
+  if (ended || skip) return;
+  const half = async (secs, count, sayTxt, capTxt) => {
+    cap(capTxt);
+    if (count) { for (let i = 0; i < secs; i++) setTimeout(() => { if (!ended && !skip && !paused) speak(NUM[i]); }, i * 1000); }
+    else if (sayTxt) speak(sayTxt);
+    await wait(secs * 1000);
+  };
+  INH = inS * 1000; EXH = outS * 1000; planetMode = 'breath'; breathStart = performance.now();
+  await half(inS, o.count, o.inSay, o.inCap || 'Puxa o ar pelo nariz...');
+  if (ended || skip) return;
+  await half(outS, o.count, o.outSay, o.outCap || 'Solta o ar devagar...');
+}
 async function runMission(){
   setPhase('prep'); planetMode = 'drift';
   await say(`Olá, astronauta ${kid()}. Bem-vindo à Missão Estrela Calma.`);
@@ -487,20 +501,34 @@ async function runMission(){
   await say('Quando quiser, feche os olhos. Ou olhe para o planeta na tela.', 3000);
 
   if (ended) return; setPhase('resp');
-  await say('Primeiro, vamos ligar os motores com a respiração.');
-  await say('Quando o planeta crescer, puxe o ar pelo nariz, devagar.', 800);
-  await say('Quando ele diminuir, solte o ar pela boca, como a fumaça do foguete.', 1000);
-  for (let c = 0; c < 6 && !ended && !skip; c++) {
-    planetMode = 'breath'; breathStart = performance.now();
-    cap('Puxa o ar...'); if (c < 3) speak('Puxa o ar.');
-    await wait(INH);
-    if (ended || skip) break;
-    planetMode = 'breath';
-    cap('E solta...'); if (c < 3) speak('E solta, devagar.'); if (c === 4) speak('Muito bem. Os motores estão esquentando.');
-    await wait(EXH);
-  }
+  await say('Agora vamos aprender a respiração de foguete. Como é a primeira vez, vamos bem devagar, passo a passo.');
+  await say('Não existe jeito errado. Se ficar difícil, tudo bem. É só tentar de novo.');
+  await say('Primeiro, só perceba. Não precisa mudar nada. Sinta o ar entrando pelo nariz.', 3000);
+  await say('E saindo de novo.', 3000);
+  await say('Você respira o tempo todo, até dormindo. Agora a respiração vai ser o combustível da nave.');
+  await say('Coloque uma mão na barriga, bem em cima do umbigo. Essa mão é o medidor de combustível.', 3000);
+  await say('Imagine que dentro da sua barriga tem um balão.');
+  await say('Quando o ar entra pelo nariz, o balão enche e empurra a sua mão para a frente.');
+  await say('Quando o ar sai, o balão murcha e a mão volta.');
+  await say('Vamos tentar juntos. Eu conto, e o planeta mostra. Quando ele crescer, puxe o ar. Quando ele diminuir, solte.', 1000);
+  for (let c = 0; c < 3; c++) await breath(3, 4, { count:true });
+  await say('Muito bem. Sentiu a mão se mexer? Se ela quase não mexeu, tudo bem. Com o treino fica mais fácil.');
+  await say('Um segredo de astronauta: os ombros ficam quietinhos. Quem se mexe é a barriga.', 1000);
+  for (let c = 0; c < 2; c++) await breath(3, 4, { count:true });
+  await say('Agora vamos aprender a soltar o ar bem devagar.');
+  await say('Levante um dedo na frente da boca. Ele é uma vela de aniversário.', 2500);
+  await breath(3, 5, { inSay:'Cheire uma flor pelo nariz.', outSay:'Agora sopre a vela bem devagar, sem apagar. A chama só balança.', inCap:'Cheire a flor...', outCap:'Sopre a vela devagarinho...' });
+  await breath(3, 5, { inSay:'Cheire a flor.', outSay:'Sopre devagarinho.', inCap:'Cheire a flor...', outCap:'Sopre a vela devagarinho...' });
+  await breath(3, 5, { inCap:'Cheire a flor...', outCap:'Sopre a vela devagarinho...' });
+  await say('Isso. Soltar o ar devagar é o que acalma o corpo.');
+  await say('Último treino. Abra a mão e mostre os cinco dedos. Cada dedo é um motor da nave.', 2000);
+  await say('Cada vez que você soltar o ar, abaixe um dedo. Vamos desligar os cinco motores.', 1000);
+  for (let i = 0; i < 5; i++) await breath(3, 5, { inSay: i < 2 ? 'Puxa o ar.' : null, outSay: `Solta devagar. Motor ${i+1}.`, inCap:'Puxa o ar...', outCap:`Solta devagar e abaixa o dedo ${i+1}` });
+  await say('Cinco motores desligados. Você aprendeu a respiração de foguete!');
+  await say('Agora você sozinho. Eu fico quietinho, e você segue o planeta. Se quiser, deixe a mão na barriga.', 1000);
+  for (let c = 0; c < 3; c++) await breath(3, 5, {});
   planetMode = 'drift';
-  await say('Motores ligados. A nave está pronta para voar.', 2000);
+  await say('Muito bem, astronauta. Sempre que quiser se acalmar, você pode usar a respiração de foguete, em qualquer lugar.', 2000);
 
   if (ended) return; setPhase('nave');
   await say('Agora vamos checar a nave, parte por parte.');
