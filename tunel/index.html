@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Túnel das Estrelas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1026;--deep:#070a1a;--ink:#eef1ff;--soft:#aab3d6;--teal:#5fd3c6;--coral:#ff8a65;--sun:#ffd36b;--line:#232b52;--card:#121a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:10px 18px;cursor:pointer}
+button.go{background:var(--teal);color:#06201d;border-color:var(--teal);font-weight:700}
+button:disabled{opacity:.45;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{min-height:44px;font-size:16px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;max-width:100%}
+.screen{display:none;min-height:100vh}.screen.on{display:block}
+#vhold{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup .wrap{max-width:1180px;margin:0 auto;padding:36px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+#setup h1{font-size:clamp(34px,5vw,52px)}
+.lead{color:var(--soft);max-width:60ch}
+#setup ol{padding-left:1.2em}#setup li{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.cam{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:var(--deep);border:2px solid var(--line);max-width:420px}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--soft)}
+.pill{border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px;display:inline-block;margin-top:12px}
+.pill.ok{border-color:var(--teal);color:var(--teal)}.pill.bad{border-color:var(--coral);color:var(--coral)}
+.note{font-size:14px;color:var(--soft);margin-top:16px}
+#prep{color:var(--soft);font-size:15px}
+a{color:var(--teal)}
+@media(max-width:820px){#setup .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="setup" class="screen on">
+  <div class="wrap">
+    <div>
+      <h1>Túnel das Estrelas</h1>
+      <p class="lead">Jogo de concentração. Uma bolinha de luz flutua por um túnel em zigue-zague e é guiada pelo rosto e pelo olhar. Encostar na parede não acaba o jogo: a bolinha quica e perde o brilho. O túnel fica mais estreito quando ele mantém a bolinha no centro e alarga quando fica difícil. Rodadas de 2 minutos e meio.</p>
+      <ol>
+        <li>Apoie o celular em pé na mesa, a cerca de 40 a 60 cm do rosto dele, na altura dos olhos.</li>
+        <li>Toque em Ligar câmera e confira se aparece "Rosto encontrado".</li>
+        <li>Toque em Começar. Primeiro vem a calibração: ele olha para três estrelas.</li>
+      </ol>
+      <div class="row">
+        <label for="kid">Nome do piloto</label>
+        <input id="kid" autocomplete="off" maxlength="20" placeholder="Nome">
+      </div>
+      <div class="row">
+        <label for="level">Início</label>
+        <select id="level"><option value="0.6">Túnel largo</option><option value="0.5" selected>Túnel médio</option><option value="0.4">Túnel estreito</option></select>
+      </div>
+      <div class="row">
+        <button id="camBtn" class="go">Ligar câmera</button>
+        <button id="startBtn" class="go">Começar</button>
+      </div>
+      <div class="row">
+        <button id="fingerBtn">Testar com o dedo</button>
+        <span id="prep"></span>
+      </div>
+      <p class="note">O vídeo é processado só neste aparelho. Nada é gravado nem enviado. O nome e o histórico ficam salvos apenas neste navegador. Também disponível: <a href="../missao/">Missão Estrela Calma</a>.</p>
+    </div>
+    <div>
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <div class="msg" id="camMsg">A câmera aparece aqui</div>
+      </div>
+      <span class="pill" id="modelPill">Modelo: aguardando</span>
+      <span class="pill" id="facePill">Rosto: não encontrado</span>
+    </div>
+  </div>
+</section>
+
+<style>
+#game{position:fixed;inset:0;background:var(--deep);touch-action:none}
+#game.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;font-family:Fredoka,sans-serif;font-size:22px;pointer-events:none}
+#banner{position:absolute;left:20px;right:20px;top:38%;text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(26px,6vw,40px);line-height:1.2;pointer-events:none;text-shadow:0 2px 12px #000}
+#gctrl{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;opacity:.55}
+#gctrl button{font-size:14px;padding:6px 12px;background:rgba(18,26,58,.8)}
+</style>
+<section id="game" class="screen">
+  <canvas id="cv"></canvas>
+  <div id="hud"><span id="hudGems"></span><span id="hudTime"></span></div>
+  <div id="banner"></div>
+  <div id="gctrl"><button id="gPause">Pausar</button><button id="gEnd">Encerrar</button></div>
+</section>
+
+<style>
+#summary .wrap{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
+.kidline{text-align:center;padding:30px 10px 34px;border-bottom:2px solid var(--line);margin-bottom:28px}
+.kidline h1{font-size:clamp(34px,6vw,52px);color:var(--sun)}
+#summary h2{font-size:clamp(26px,4vw,36px);max-width:26ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0}
+.fig{border-top:3px solid var(--line);padding-top:10px}
+.fig b{display:block;font-family:Fredoka,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1.1}
+.fig span{color:var(--soft);font-size:15px}
+.fig.acc{border-color:var(--teal)}.fig.acc b{color:var(--teal)}
+@media(max-width:720px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.blk{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.blk .b{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.blk .b i{display:block;height:100%;background:var(--teal)}
+#summary h3{font-family:Fredoka,sans-serif;font-size:22px;margin:30px 0 8px}
+#summary ul{padding-left:1.2em}#summary li{margin:6px 0}
+.hist{width:100%;border-collapse:collapse;font-size:15px}
+.hist th,.hist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}.hist th{color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+<section id="summary" class="screen">
+  <div class="wrap">
+    <div class="kidline"><h1 id="kidTitle"></h1><p id="kidSub" style="font-size:20px"></p></div>
+    <p style="color:var(--soft);margin:0 0 6px">Para o responsável</p>
+    <h2 id="headline"></h2>
+    <p id="subline" style="color:var(--soft)"></p>
+    <div class="figs" id="figs"></div>
+    <h3>Tempo no centro a cada 30 segundos</h3>
+    <div id="blocks"></div>
+    <h3>O que observar</h3>
+    <ul id="notes"></ul>
+    <div class="row">
+      <button id="copyBtn">Copiar resumo</button>
+      <button id="againBtn" class="go">Jogar de novo</button>
+      <span id="copyMsg" style="color:var(--soft);font-size:15px"></span>
+    </div>
+    <h3>Histórico neste aparelho</h3>
+    <div class="scroll"><table class="hist" id="hist"></table></div>
+    <div class="row"><button id="clearBtn">Apagar histórico</button></div>
+    <p class="note">O controle pela câmera do celular é aproximado. Os números servem para comparar uma rodada com a outra, não como medida clínica de atenção.</p>
+  </div>
+</section>
+
+<div id="vhold"></div>
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NKEY = 'missaoEstrelaCalma.nome', HKEY = 'tunelEstrelas.v1';
+try { $('kid').value = localStorage.getItem(NKEY) || ''; } catch {}
+const kid = () => ($('kid').value.trim() || 'piloto');
+
+/* ---------- Voz e sons ---------- */
+let voice = null;
+const pickVoice = () => { const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith('pt')); voice = v.find(x => x.lang.toLowerCase() === 'pt-br') || v[0] || null; };
+pickVoice(); speechSynthesis.onvoiceschanged = pickVoice;
+function speak(t){
+  return new Promise(res => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'pt-BR'; u.rate = .9; u.pitch = 1.05;
+    let d = false; const f = () => { if (!d){ d = true; res(); } };
+    u.onend = f; u.onerror = f; setTimeout(f, 2000 + t.length * 90);
+    speechSynthesis.speak(u);
+  });
+}
+let ac = null;
+function tone(freq, dur, type = 'sine', vol = .12){
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + dur);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+
+/* ---------- Câmera e rosto ---------- */
+const video = $('video');
+let mode = 'none', landmarker = null, lastProc = 0, camPromise = null;
+let raw = null, faceSeen = false, lastFaceT = 0;
+const startCamera = () => camPromise || (camPromise = openCamera());
+async function openCamera(){
+  $('camBtn').disabled = true; $('prep').textContent = 'Ligando a câmera...';
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video:{ width:640, height:480, facingMode:'user' }, audio:false });
+    video.srcObject = st; await video.play(); $('camMsg').style.display = 'none';
+  } catch {
+    $('camMsg').textContent = 'Não foi possível abrir a câmera. Confira a permissão do navegador (no iPhone: Ajustes, Safari, Câmera).';
+    $('camBtn').disabled = false; camPromise = null; $('prep').textContent = 'Câmera indisponível. Use Testar com o dedo.'; return false;
+  }
+  $('modelPill').textContent = 'Modelo: carregando'; $('prep').textContent = 'Preparando os radares, pode levar até 30 segundos...';
+  try {
+    const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs = await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const o = d => ({ baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate:d }, runningMode:'VIDEO', numFaces:1 });
+    try { landmarker = await mp.FaceLandmarker.createFromOptions(fs, o('GPU')); } catch { landmarker = await mp.FaceLandmarker.createFromOptions(fs, o('CPU')); }
+  } catch {
+    $('modelPill').textContent = 'Modelo não carregou'; $('modelPill').className = 'pill bad';
+    $('prep').textContent = 'Não foi possível carregar o rastreamento. Use Testar com o dedo.'; camPromise = null; $('camBtn').disabled = false; return false;
+  }
+  mode = 'face';
+  $('modelPill').textContent = 'Rastreamento: ativo'; $('modelPill').className = 'pill ok';
+  $('camBtn').textContent = 'Câmera ligada'; $('prep').textContent = 'Pronto.';
+  requestAnimationFrame(proc);
+  return true;
+}
+$('camBtn').onclick = startCamera;
+let ema = null;
+function proc(now){
+  requestAnimationFrame(proc);
+  if (video.readyState < 2 || now - lastProc < 40) return;
+  lastProc = now;
+  let r; try { r = landmarker.detectForVideo(video, now); } catch { return; }
+  const lm = r.faceLandmarks && r.faceLandmarks[0];
+  if (!lm || lm.length < 478) { faceSeen = false; return; }
+  const fw = Math.abs(lm[454].x - lm[234].x);
+  if (fw < .08) { faceSeen = false; return; }
+  faceSeen = true; lastFaceT = performance.now();
+  const head = (lm[1].x - (lm[234].x + lm[454].x) / 2) / fw;
+  const r1 = (lm[468].x - lm[33].x) / ((lm[133].x - lm[33].x) || 1e-3);
+  const r2 = (lm[473].x - lm[362].x) / ((lm[263].x - lm[362].x) || 1e-3);
+  const iris = Math.max(-.5, Math.min(.5, (r1 + r2) / 2 - .5));
+  const s = head + .7 * iris;
+  ema = ema == null ? s : ema + .3 * (s - ema);
+  raw = ema;
+}
+setInterval(() => {
+  const ok = mode === 'face' && faceSeen;
+  $('facePill').textContent = ok ? 'Rosto encontrado' : 'Rosto: não encontrado';
+  $('facePill').className = 'pill ' + (ok ? 'ok' : 'bad');
+}, 500);
+const hideVideo = () => { $('vhold').appendChild(video); video.play().catch(()=>{}); };
+const showVideo = () => { document.querySelector('.cam').prepend(video); video.play().catch(()=>{}); };
+
+/* ---------- Canvas ---------- */
+const cv = $('cv'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, starsBg = null;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  starsBg = document.createElement('canvas'); starsBg.width = W * DPR; starsBg.height = H * DPR;
+  const s = starsBg.getContext('2d'); s.scale(DPR, DPR);
+  for (let i = 0; i < 140; i++) { const r = Math.random(); s.globalAlpha = .2 + Math.random() * .6; s.fillStyle = '#eef1ff'; s.beginPath(); s.arc(Math.random() * W, Math.random() * H, r * r * 1.8 + .4, 0, 7); s.fill(); }
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- Jogo ---------- */
+let state = 'idle', paused = false, control = 'face', target = null;
+let cal = null, g = null;
+const ROUND = 150;
+const ballY = () => H * .74;
+const radius = () => Math.max(10, Math.min(W, 520) * .035);
+
+function newTunnel(){
+  const pts = [{ y:0, x:.5 }, { y:H * .55, x:.5 }];
+  let side = Math.random() < .5 ? -1 : 1;
+  for (let i = 0; i < 200; i++) { side *= -1; pts.push({ y: pts[pts.length-1].y + H * (.5 + Math.random() * .25), x: .5 + side * (.14 + Math.random() * .16) }); }
+  return pts;
+}
+function centerAt(wy){
+  const p = g.pts; let i = g.seg;
+  while (i < p.length - 2 && p[i+1].y < wy) i++;
+  while (i > 0 && p[i].y > wy) i--;
+  const a = p[i], b = p[i+1], t = Math.max(0, Math.min(1, (wy - a.y) / (b.y - a.y)));
+  const e = .5 - Math.cos(Math.PI * t) / 2;
+  return (a.x + (b.x - a.x) * e) * W;
+}
+function gemsFor(pts){
+  const out = []; for (let i = 2; i < pts.length - 1; i++) out.push({ y: (pts[i].y + pts[i+1].y) / 2, got:false, passed:false }); return out;
+}
+
+function screenToX(s){
+  const { L, C, R } = cal, pL = W * .12, pR = W * .88;
+  let x;
+  if ((s - C) * (L - C) > 0) x = W/2 + (pL - W/2) * ((s - C) / (L - C));
+  else x = W/2 + (pR - W/2) * ((s - C) / ((R - C) || 1e-3));
+  return Math.max(W * .03, Math.min(W * .97, x));
+}
+
+cv.addEventListener('pointerdown', e => { if (control === 'finger') target = e.clientX; });
+cv.addEventListener('pointermove', e => { if (control === 'finger' && (e.buttons || e.pointerType !== 'mouse')) target = e.clientX; });
+
+async function calibrate(){
+  state = 'calib';
+  const spots = [['C', .5], ['L', .12], ['R', .88]];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const vals = {};
+    $('banner').textContent = 'Ligando os radares';
+    await speak(`Olá, piloto ${kid()}. Vamos ligar os radares. Olhe para cada estrela que aparecer, virando o rosto até ela.`);
+    for (const [k, px] of spots) {
+      cal = { star: px * W, k };
+      $('banner').textContent = 'Olhe para a estrela';
+      await sleep(1300);
+      const samp = [], t0 = performance.now();
+      while (performance.now() - t0 < 1300) { if (faceSeen && raw != null) samp.push(raw); await sleep(40); }
+      samp.sort((a,b) => a - b);
+      vals[k] = samp.length ? samp[Math.floor(samp.length / 2)] : null;
+      tone(660, .2);
+    }
+    const { L, C, R } = vals;
+    if (L != null && C != null && R != null && Math.abs(L - C) > .03 && Math.abs(R - C) > .03 && (L - C) * (R - C) < 0) {
+      cal = { L, C, R }; $('banner').textContent = ''; return true;
+    }
+    $('banner').textContent = 'Vamos de novo';
+    await speak('Os radares não pegaram direito. Vamos de novo. Vire o rosto um pouco mais até cada estrela.');
+  }
+  cal = null; return false;
+}
+
+function startRound(){
+  const w0 = +$('level').value;
+  const pts = newTunnel();
+  g = { pts, seg:0, gems:gemsFor(pts), scroll:0, speed:H * .1, wFrac:w0, w0, x:W/2, t:0, last:performance.now(),
+        touches:0, touchT:[], cool:0, dim:0, streak:0, best:0, center:0, inside:0, got:0, passed:0,
+        away:0, awayT:0, awayOn:false, adaptT:0, adaptTouch:0, narrow:0, widen:0, blocks:[], flash:0 };
+  target = W/2; state = 'play'; paused = false;
+}
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if (!$('game').classList.contains('on')) return;
+  cx.clearRect(0,0,W,H);
+  cx.drawImage(starsBg, 0, 0, W, H);
+  if (state === 'calib' && cal && cal.star != null) {
+    const p = .5 + .5 * Math.sin(now / 250);
+    drawStar(cal.star, H * .42, 22 + 8 * p, '#ffd36b');
+    return;
+  }
+  if (!g) return;
+  const dt = Math.min(.05, (now - g.last) / 1000); g.last = now;
+  const faceLost = control === 'face' && performance.now() - lastFaceT > 700;
+  if (state === 'play' && !paused) {
+    if (faceLost) {
+      if (!g.awayOn) { g.awayOn = true; g.away++; }
+      g.awayT += dt;
+      $('banner').textContent = 'Olhe para a tela para continuar a viagem';
+    } else {
+      if (g.awayOn) { g.awayOn = false; $('banner').textContent = ''; }
+      step(dt);
+    }
+  }
+  draw(now);
+}
+function step(dt){
+  g.t += dt; g.scroll += g.speed * dt;
+  if (control === 'face' && raw != null && cal) target = screenToX(raw);
+  const k = 1 - Math.exp(-dt * 2.4);
+  g.x += ((target ?? W/2) - g.x) * k;
+  const wy = g.scroll + H - ballY();
+  const c = centerAt(wy), w = g.wFrac * W, r = radius(), half = w/2 - r;
+  const off = g.x - c;
+  g.cool -= dt; g.dim = Math.max(0, g.dim - dt * .8); g.flash = Math.max(0, g.flash - dt * 2);
+  if (Math.abs(off) > half) {
+    g.x = c + Math.sign(off) * (half - 2);
+    if (g.cool <= 0) { g.touches++; g.touchT.push(g.t); g.adaptTouch++; g.cool = .9; g.dim = 1; g.flash = 1; g.streak = 0; tone(140, .25, 'triangle', .18); if (navigator.vibrate) try { navigator.vibrate(40); } catch {} }
+  } else { g.streak += dt; g.best = Math.max(g.best, g.streak); g.inside += dt; }
+  if (Math.abs(off) < w * .18) g.center += dt;
+  const bi = Math.floor(g.t / 30);
+  g.blocks[bi] = g.blocks[bi] || { t:0, c:0, touches:0 };
+  g.blocks[bi].t += dt; if (Math.abs(off) < w * .18) g.blocks[bi].c += dt;
+  g.blocks[bi].touches = g.touchT.filter(x => Math.floor(x / 30) === bi).length;
+  for (const gm of g.gems) {
+    if (gm.passed || gm.y > wy) continue;
+    gm.passed = true; g.passed++;
+    if (Math.abs(g.x - centerAt(gm.y)) < w * .3) { gm.got = true; g.got++; tone(880, .18); setTimeout(() => tone(1320, .2), 90); }
+  }
+  g.adaptT += dt;
+  if (g.adaptT >= 15) {
+    if (g.adaptTouch === 0 && g.wFrac > .2) { g.wFrac = Math.max(.2, g.wFrac * .9); g.narrow++; g.speed = Math.min(H * .13, g.speed * 1.04); }
+    else if (g.adaptTouch >= 3 && g.wFrac < .65) { g.wFrac = Math.min(.65, g.wFrac * 1.1); g.widen++; }
+    g.adaptT = 0; g.adaptTouch = 0;
+  }
+  if (g.t >= ROUND) finish();
+}
+function drawStar(x, y, r, col){
+  cx.save(); cx.translate(x, y); cx.fillStyle = col; cx.shadowColor = col; cx.shadowBlur = 24; cx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  cx.closePath(); cx.fill(); cx.restore();
+}
+function draw(now){
+  const w = g.wFrac * W, step = 8, L = [], R = [];
+  for (let y = -step; y <= H + step; y += step) { const c = centerAt(g.scroll + H - y); L.push([c - w/2, y]); R.push([c + w/2, y]); }
+  const rock = cx.createLinearGradient(0, 0, W, 0); rock.addColorStop(0, '#3b2a6b'); rock.addColorStop(.5, '#2a2357'); rock.addColorStop(1, '#3b2a6b');
+  cx.fillStyle = rock;
+  cx.beginPath(); cx.moveTo(-2, -step); L.forEach(p => cx.lineTo(p[0], p[1])); cx.lineTo(-2, H + step); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.moveTo(W + 2, -step); R.forEach(p => cx.lineTo(p[0], p[1])); cx.lineTo(W + 2, H + step); cx.closePath(); cx.fill();
+  cx.lineWidth = 4; cx.strokeStyle = g.flash > 0 ? `rgba(255,138,101,${.5 + g.flash * .5})` : '#8f7cff';
+  cx.beginPath(); L.forEach((p,i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.stroke();
+  cx.beginPath(); R.forEach((p,i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.stroke();
+  for (const gm of g.gems) {
+    if (gm.got) continue;
+    const sy = H - (gm.y - g.scroll); if (sy < -30 || sy > H + 30) continue;
+    drawStar(centerAt(gm.y), sy, 11, '#ffd36b');
+  }
+  const r = radius(), by = ballY() + Math.sin(now / 600) * 4, glow = 1 - g.dim * .6;
+  const grd = cx.createRadialGradient(g.x, by, 0, g.x, by, r * 3);
+  grd.addColorStop(0, `rgba(95,211,198,${.55 * glow})`); grd.addColorStop(1, 'rgba(95,211,198,0)');
+  cx.fillStyle = grd; cx.beginPath(); cx.arc(g.x, by, r * 3, 0, 7); cx.fill();
+  cx.fillStyle = g.dim > .3 ? '#9aa3c8' : '#dffaf6'; cx.beginPath(); cx.arc(g.x, by, r, 0, 7); cx.fill();
+  $('hudGems').textContent = `Estrelas: ${g.got}`;
+  const left = Math.max(0, Math.ceil(ROUND - g.t));
+  $('hudTime').textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+}
+requestAnimationFrame(loop);
+
+/* ---------- Fluxo ---------- */
+let lock = null, startedAt = null;
+async function begin(useFinger){
+  try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; speechSynthesis.speak(w); } catch {}
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+  try { localStorage.setItem(NKEY, $('kid').value.trim()); } catch {}
+  control = useFinger ? 'finger' : 'face';
+  if (!useFinger) {
+    $('startBtn').disabled = true;
+    const ok = mode === 'face' || await startCamera();
+    $('startBtn').disabled = false;
+    if (!ok) return;
+  }
+  try { await document.documentElement.requestFullscreen(); } catch {}
+  try { lock = await navigator.wakeLock.request('screen'); } catch {}
+  hideVideo(); show('game'); resize(); g = null; $('banner').textContent = '';
+  if (control === 'face') {
+    const ok = await calibrate();
+    if (!ok) {
+      $('banner').textContent = 'Os radares não funcionaram. Ajuste o celular e tente de novo.';
+      await speak('Os radares não funcionaram agora. Peça ajuda para ajustar o celular.');
+      await sleep(2500); state = 'idle'; showVideo(); show('setup'); return;
+    }
+  } else { cal = null; $('banner').textContent = 'Arraste o dedo para guiar a bolinha'; }
+  startedAt = new Date(); startRound();
+  speak(control === 'face' ? 'Radares ligados. Guie a bolinha de luz pelo túnel com o seu olhar. Pegue as estrelas no caminho.' : 'Modo de teste com o dedo.');
+  setTimeout(() => { if ($('banner').textContent.startsWith('Arraste')) $('banner').textContent = ''; }, 3000);
+}
+$('startBtn').onclick = () => begin(false);
+$('fingerBtn').onclick = () => begin(true);
+$('gPause').onclick = () => { if (state !== 'play') return; paused = !paused; $('gPause').textContent = paused ? 'Continuar' : 'Pausar'; $('banner').textContent = paused ? 'Pausa' : ''; if (g) g.last = performance.now(); };
+$('gEnd').onclick = () => { if (state === 'play') finish(); };
+
+function finish(){
+  state = 'done';
+  try { lock && lock.release(); } catch {}
+  try { document.fullscreenElement && document.exitFullscreen(); } catch {}
+  buildSummary(); show('summary');
+  speak(`Viagem concluída, piloto ${kid()}! Você pegou ${g.got} estrelas.`);
+}
+$('againBtn').onclick = () => { showVideo(); show('setup'); };
+
+/* ---------- Resumo ---------- */
+const loadH = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+const saveH = h => { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch {} };
+const fmt = s => `${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
+let summaryText = '';
+function buildSummary(){
+  const T = Math.max(1, g.t);
+  const centerPct = Math.round(g.center / T * 100);
+  const perMin = (g.touches / T * 60).toFixed(1);
+  const widthPct = Math.round(g.wFrac / g.w0 * 100);
+  $('kidTitle').textContent = `${g.got} estrelas!`;
+  $('kidSub').textContent = `Maior viagem sem encostar: ${Math.round(g.best)} segundos`;
+  const head = g.t < 30 ? 'Rodada curta demais para uma leitura confiável.'
+    : `${kid()} manteve a bolinha no centro em ${centerPct}% do tempo, com ${g.touches} ${g.touches === 1 ? 'toque' : 'toques'} na parede.`;
+  $('headline').textContent = head;
+  $('subline').textContent = `${startedAt.toLocaleDateString('pt-BR')} às ${startedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. Tempo jogado ${fmt(g.t)}. Controle: ${control === 'face' ? 'rosto e olhar' : 'dedo (teste)'}.`;
+  const figs = [
+    { v: centerPct + '%', l: 'do tempo no centro', a:true },
+    { v: Math.round(g.best) + ' s', l: 'maior sequência sem encostar' },
+    { v: perMin, l: 'toques por minuto' },
+    { v: String(g.away), l: g.away === 1 ? 'vez que olhou para fora' : 'vezes que olhou para fora' }
+  ];
+  $('figs').innerHTML = figs.map(f => `<div class="fig${f.a?' acc':''}"><b>${esc(f.v)}</b><span>${esc(f.l)}</span></div>`).join('');
+  const bl = g.blocks.filter(b => b && b.t > 5);
+  $('blocks').innerHTML = bl.map((b,i) => { const p = Math.round(b.c / b.t * 100); return `<div class="blk"><span>${fmt(i*30)}</span><div class="b"><i style="width:${p}%"></i></div><span>${p}%, ${b.touches} ${b.touches===1?'toque':'toques'}</span></div>`; }).join('');
+  const notes = [];
+  if (bl.length >= 3) {
+    const f = bl[0].c / bl[0].t, l = bl[bl.length-1].c / bl[bl.length-1].t;
+    if (l < f * .7) notes.push('O tempo no centro caiu no final da rodada. Sinal de cansaço da atenção: rodadas mais curtas podem render mais.');
+    else if (l > f * 1.2) notes.push('Ele foi melhorando ao longo da rodada, o que sugere aquecimento: os primeiros 30 segundos tendem a ser os mais difíceis.');
+    else notes.push('O desempenho ficou estável do começo ao fim da rodada.');
+  }
+  if (g.narrow) notes.push(`O túnel estreitou ${g.narrow} ${g.narrow===1?'vez':'vezes'} porque ele ficou 15 segundos sem encostar. Largura final: ${widthPct}% da inicial.`);
+  if (g.widen) notes.push(`O túnel alargou ${g.widen} ${g.widen===1?'vez':'vezes'} por excesso de toques, para manter o jogo possível.`);
+  if (g.away) notes.push(`Olhou para fora da tela ${g.away} ${g.away===1?'vez':'vezes'}, somando ${Math.round(g.awayT)} segundos. O jogo pausou nesses momentos.`);
+  if (control === 'face' && g.touches > T / 6) notes.push('Muitos toques podem ser imprecisão da câmera e não desatenção. Antes de concluir algo, confira a luz no rosto e a distância do celular, refaça a calibração ou comece com o túnel largo.');
+  $('notes').innerHTML = notes.map(t => `<li>${esc(t)}</li>`).join('');
+  summaryText = [head, $('subline').textContent, '', ...figs.map(f => `${f.v} ${f.l}`), `${g.got} estrelas`, '', ...bl.map((b,i) => `${fmt(i*30)}: ${Math.round(b.c/b.t*100)}% no centro, ${b.touches} toques`), '', ...notes.map(t => '- ' + t)].join('\n');
+  if (g.t >= 30) { const h = loadH(); h.unshift({ d:startedAt.toISOString(), t:Math.round(g.t), c:centerPct, best:Math.round(g.best), tm:perMin, away:g.away, gems:g.got, w:widthPct, ctl:control }); saveH(h.slice(0, 40)); }
+  renderHist();
+}
+function renderHist(){
+  const h = loadH();
+  $('hist').innerHTML = h.length
+    ? '<tr><th>Data</th><th>No centro</th><th>Maior sequência</th><th>Toques/min</th><th>Olhou para fora</th><th>Túnel final</th><th>Estrelas</th></tr>' + h.map(x => `<tr><td>${esc(new Date(x.d).toLocaleDateString('pt-BR'))}${x.ctl==='finger'?' (dedo)':''}</td><td>${esc(x.c)}%</td><td>${esc(x.best)} s</td><td>${esc(x.tm)}</td><td>${esc(x.away)}</td><td>${esc(x.w)}%</td><td>${esc(x.gems)}</td></tr>`).join('')
+    : '<tr><td>Nenhuma rodada salva ainda.</td></tr>';
+}
+$('clearBtn').onclick = () => { saveH([]); renderHist(); };
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(summaryText); $('copyMsg').textContent = 'Resumo copiado.'; }
+  catch { const ta = document.createElement('textarea'); ta.value = summaryText; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); $('copyMsg').textContent = 'Resumo copiado.'; } catch { $('copyMsg').textContent = 'Não foi possível copiar.'; } ta.remove(); }
+};
+}
+</script>
+</body>
+</html>
